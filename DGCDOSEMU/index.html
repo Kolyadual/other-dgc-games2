@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>DOS Emulator | Dual Gaming Centre</title>
+    <link rel="icon" href="./favicon.png" sizes="16x16 32x32 48x48 64x64" type="image/vnd.microsoft.icon">
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --primary: #6e45e2;
+            --secondary: #88d3ce;
+            --dark: #1a1a2e;
+            --light: #f1f1f1;
+            --accent: #ff6b6b;
+            --success: #4caf50;
+            --warning: #ff9800;
+            --toggle-bg: #2a2a3a;
+            --toggle-active: #6e45e2;
+            --toggle-handle: #ffffff;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --hover-bg: rgba(110, 69, 226, 0.2);
+            --text-secondary: rgba(255, 255, 255, 0.7);
+        }
+        :root[data-theme="brutal-dark"] {
+            --primary: #ff0000;
+            --secondary: #ff4444;
+            --dark: #0a0a0a;
+            --light: #cccccc;
+            --accent: #ff3300;
+            --success: #00ff00;
+            --warning: #ffaa00;
+            --toggle-bg: #330000;
+            --toggle-active: #ff0000;
+            --toggle-handle: #ff6666;
+            --border-color: #ff0000;
+            --card-bg: #1a0000;
+            --hover-bg: rgba(255, 0, 0, 0.2);
+            --text-secondary: #ff9999;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Rubik', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--dark), #16213e);
+            color: var(--light);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background 0.5s ease;
+        }
+
+        /* Верхняя панель */
+        .top-dock {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 70px;
+            background: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 100;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .logo h1 {
+            font-size: 1.6rem;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .logo a {
+            text-decoration: none;
+        }
+        .controls-group {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .btn-primary {
+            background: var(--primary);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn-primary:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+        }
+        .theme-toggle-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .theme-toggle-container {
+            position: relative;
+            width: 44px;
+            height: 24px;
+        }
+        .theme-toggle-checkbox {
+            opacity: 0;
+            width: 0;
+            height: 0;
+            position: absolute;
+        }
+        .theme-toggle-label {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: var(--toggle-bg);
+            border-radius: 24px;
+            cursor: pointer;
+            position: relative;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+        .theme-toggle-label::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: var(--toggle-handle);
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .theme-toggle-checkbox:checked + .theme-toggle-label {
+            background: var(--toggle-active);
+        }
+        .theme-toggle-checkbox:checked + .theme-toggle-label::after {
+            left: calc(100% - 22px);
+            background: white;
+        }
+
+        /* Основной контейнер */
+        .emulator-container {
+            padding: 90px 20px 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .game-wrapper {
+            background: var(--card-bg);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .game-canvas {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto;
+            width: 100%;
+            overflow: auto;
+        }
+        #game {
+            width: 640px;
+            height: 480px;
+            max-width: 100%;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 0 auto;
+        }
+        .info-panel {
+            margin-top: 20px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: left;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        .info-panel i {
+            margin-right: 8px;
+            color: var(--secondary);
+        }
+        .file-select {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .custom-file-label {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .custom-file-label:hover {
+            background: var(--hover-bg);
+            border-color: var(--primary);
+        }
+        footer {
+            background: rgba(26, 26, 46, 0.8);
+            padding: 1.5rem;
+            margin-top: 3rem;
+            text-align: center;
+            border-top: 1px solid var(--border-color);
+        }
+        .copyright {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.9rem;
+        }
+        #particles-js {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        @media (max-width: 768px) {
+            .top-dock {
+                height: auto;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+                padding: 10px;
+            }
+            .emulator-container {
+                padding-top: 130px;
+            }
+            .game-wrapper {
+                padding: 10px;
+            }
+            .info-panel {
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="particles-js"></div>
+
+    <div class="top-dock">
+        <div class="logo">
+            <a href="index.html" style="text-decoration: none;">
+                <h1>DOS Emulator</h1>
+            </a>
+        </div>
+        <div class="controls-group">
+            <div class="theme-toggle-wrapper">
+                <i class="fas fa-moon"></i>
+                <div class="theme-toggle-container">
+                    <input type="checkbox" id="theme-toggle-checkbox" class="theme-toggle-checkbox">
+                    <label for="theme-toggle-checkbox" class="theme-toggle-label"></label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="emulator-container">
+        <div class="game-wrapper">
+            <div class="game-canvas">
+                <div id="game"></div>
+            </div>
+            <div class="info-panel">
+                <i class="fas fa-info-circle"></i> Запустите игру для MS-DOS в формате ZIP. Эмулятор поддерживает большинство классических DOS-игр (Doom, Duke Nukem, Commander Keen и др.).<br>
+                <i class="fas fa-keyboard"></i> Управление: клавиатура ПК. Мышь также работает (нажмите Ctrl+F10 для захвата/освобождения курсора).<br>
+                <i class="fas fa-file-archive"></i> Загрузите архив с игрой (должен содержать .exe/.com и все файлы). После загрузки эмулятор автоматически запустится.
+            </div>
+            <div class="file-select">
+                <label for="game-upload" class="custom-file-label">
+                    <i class="fas fa-upload"></i> Выбрать ZIP-файл
+                </label>
+                <input type="file" id="game-upload" accept=".zip" style="display: none;">
+                <button id="reset-emulator" class="btn-primary"><i class="fas fa-sync-alt"></i> Сбросить эмулятор</button>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="copyright">
+            &copy; Dual Gaming Centre. Эмулятор MS-DOS на базе EmulatorJS.
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+    <script>
+        // Инициализация частиц
+        particlesJS("particles-js", {
+            particles: {
+                number: { value: 80, density: { enable: true, value_area: 800 } },
+                color: { value: "#6e45e2" },
+                shape: { type: "circle" },
+                opacity: { value: 0.5, random: false },
+                size: { value: 3, random: true },
+                line_linked: { enable: true, distance: 150, color: "#6e45e2", opacity: 0.4, width: 1 },
+                move: { enable: true, speed: 2, direction: "none", random: false, straight: false, out_mode: "out" }
+            },
+            interactivity: {
+                detect_on: "canvas",
+                events: { onhover: { enable: true, mode: "grab" }, onclick: { enable: true, mode: "push" }, resize: true },
+                modes: { grab: { distance: 140, line_linked: { opacity: 1 } }, push: { particles_nb: 4 } }
+            },
+            retina_detect: true
+        });
+
+        // Тёмная тема
+        const themeToggle = document.getElementById('theme-toggle-checkbox');
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'default';
+            if (savedTheme === 'brutal-dark') {
+                themeToggle.checked = true;
+                document.documentElement.setAttribute('data-theme', 'brutal-dark');
+            } else {
+                themeToggle.checked = false;
+                document.documentElement.setAttribute('data-theme', 'default');
+            }
+        }
+        function toggleTheme() {
+            if (themeToggle.checked) {
+                document.documentElement.setAttribute('data-theme', 'brutal-dark');
+                localStorage.setItem('theme', 'brutal-dark');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'default');
+                localStorage.setItem('theme', 'default');
+            }
+        }
+        themeToggle.addEventListener('change', toggleTheme);
+        loadTheme();
+
+        // Управление эмулятором
+        let currentBlobUrl = null;
+
+        // Функция для перезапуска эмулятора с новым URL
+        function startEmulatorWithGame(fileBlobUrl) {
+            // Удаляем старый div#game и создаём новый (чтобы EmulatorJS пересоздал всё заново)
+            const oldGameDiv = document.getElementById('game');
+            if (oldGameDiv) {
+                oldGameDiv.remove();
+            }
+            const newGameDiv = document.createElement('div');
+            newGameDiv.id = 'game';
+            document.querySelector('.game-canvas').appendChild(newGameDiv);
+
+            // Удаляем предыдущий скрипт, если был
+            const oldScript = document.querySelector('script[src="https://www.emulatorjs.com/loader.js"]');
+            if (oldScript) {
+                oldScript.remove();
+            }
+
+            // Устанавливаем переменные для EmulatorJS
+            window.EJS_player = '#game';
+            window.EJS_gameUrl = fileBlobUrl;
+            window.EJS_core = 'dos';
+            // Опционально: можно настроить дополнительные параметры
+            window.EJS_startOnLoad = true;
+
+            // Загружаем скрипт эмулятора
+            const script = document.createElement('script');
+            script.src = 'https://www.emulatorjs.com/loader.js';
+            script.async = true;
+            document.body.appendChild(script);
+
+            // Сохраняем текущий URL для очистки
+            if (currentBlobUrl && currentBlobUrl !== fileBlobUrl) {
+                URL.revokeObjectURL(currentBlobUrl);
+            }
+            currentBlobUrl = fileBlobUrl;
+        }
+
+        // Обработчик выбора файла
+        const fileInput = document.getElementById('game-upload');
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (!file.name.toLowerCase().endsWith('.zip')) {
+                alert('Пожалуйста, выберите ZIP-архив с игрой для MS-DOS.');
+                return;
+            }
+            const blobUrl = URL.createObjectURL(file);
+            startEmulatorWithGame(blobUrl);
+        });
+
+        // Кнопка сброса (удаляет эмулятор, чтобы можно было выбрать другую игру)
+        const resetBtn = document.getElementById('reset-emulator');
+        resetBtn.addEventListener('click', function() {
+            // Очищаем эмулятор
+            const gameDiv = document.getElementById('game');
+            if (gameDiv) {
+                gameDiv.remove();
+            }
+            const newGameDiv = document.createElement('div');
+            newGameDiv.id = 'game';
+            document.querySelector('.game-canvas').appendChild(newGameDiv);
+            // Удаляем скрипт эмулятора
+            const script = document.querySelector('script[src="https://www.emulatorjs.com/loader.js"]');
+            if (script) script.remove();
+            // Очищаем URL, если был
+            if (currentBlobUrl) {
+                URL.revokeObjectURL(currentBlobUrl);
+                currentBlobUrl = null;
+            }
+            // Сбрасываем input файла
+            fileInput.value = '';
+            alert('Эмулятор сброшен. Выберите новую игру.');
+        });
+
+        // Небольшая подсказка: если пользователь захочет загрузить игру по умолчанию, можно добавить пример
+        console.log('DGC DOS Emulator ready. Choose a ZIP file to start.');
+    </script>
+</body>
+</html>
